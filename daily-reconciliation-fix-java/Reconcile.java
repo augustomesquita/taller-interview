@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ public class Reconcile {
             String pid = row.get("payment_id");
             if (!settled.containsKey(pid)) {
                 results.put(pid, "missing_at_bank");
-            } else if (Double.parseDouble(row.get("amount")) == settled.get(pid)) {
+            } else if (new BigDecimal(row.get("amount")).movePointRight(2).longValueExact() == settled.get(pid)) {
                 results.put(pid, "matched");
             } else {
                 results.put(pid, "amount_mismatch");
