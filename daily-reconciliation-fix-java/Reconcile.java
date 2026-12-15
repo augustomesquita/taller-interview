@@ -36,10 +36,18 @@ public class Reconcile {
     /** Return {payment_id: result}. Results: matched, amount_mismatch, returned, missing_at_bank, not_in_ledger. */
     static Map<String, String> reconcile(List<Map<String, String>> ledger, List<Map<String, String>> bank) {
         Map<String, Long> settled = settledCents(bank);
+        Set<String> returned = new HashSet<>();
+        for (Map<String, String> row : bank) {
+            if (row.get("type").equals("RETURN")) {
+                returned.add(row.get("payment_id"));
+            }
+        }
         Map<String, String> results = new TreeMap<>();
         for (Map<String, String> row : ledger) {
             String pid = row.get("payment_id");
-            if (!settled.containsKey(pid)) {
+            if (returned.contains(pid)) {
+                results.put(pid, "returned");
+            } else if (!settled.containsKey(pid)) {
                 results.put(pid, "missing_at_bank");
             } else if (new BigDecimal(row.get("amount")).movePointRight(2).longValueExact() == settled.get(pid)) {
                 results.put(pid, "matched");
