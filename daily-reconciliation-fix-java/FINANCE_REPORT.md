@@ -4,9 +4,11 @@ Date: 2026-12-15
 
 ## Summary
 
-All three problems Finance reported in today's reconciliation report are fixed, and the report now matches what Finance expects. Before the fix, 8 of 10 payments showed `amount_mismatch`; after it, 7 are `matched`, P-1004 is `returned`, and the 2 genuine exceptions (P-1009, P-1010) remain flagged for follow-up.
+All three problems Finance reported in today's reconciliation report are fixed, and the report now matches what Finance expects. Before the fix, 8 of 10 payments showed `amount_mismatch`; after it, 7 are `matched` and P-1004 is `returned`.
 
-The fixes are in [pull request #1](https://github.com/augustomesquita/taller-interview/pull/1) and touch only the reconciliation logic. The input files and Finance's check script were not changed.
+3 payments need Finance action: P-1004 was returned ($1,200.00), P-1009 was not settled by the bank ($980.00) and P-1010 was settled but is not in our ledger ($43.00). Together: $2,223.00.
+
+The fixes are in [pull request #1](https://github.com/augustomesquita/taller-interview/pull/1) and touch only the reconciliation logic. The input files were not changed.
 
 ## Background
 
@@ -30,7 +32,7 @@ A ledger amount with fractions of a cent (e.g. 19.995) now stops the run with an
 
 ## Today's report, before and after
 
-Seven payments that were wrongly flagged now reconcile; the remaining exceptions are real and need Finance follow-up.
+Eight payments were wrongly flagged: 7 now match and P-1004 is correctly shown as `returned`. The remaining exceptions are real and need Finance follow-up.
 
 | Payment | Ledger (USD) | Bank settled (USD) | Before | After |
 | --- | --- | --- | --- | --- |
@@ -50,18 +52,17 @@ For Finance to act on:
 - [ ] P-1004: $1,200.00 came back from the customer's bank; collect again or contact the customer.
 - [ ] P-1009: $980.00 is in our ledger but the bank has not settled it; confirm with the bank.
 - [ ] P-1010: the bank settled $43.00 that is not in our ledger; identify the payment and book it.
-- [ ] Earlier reports: if this logic ran on previous days, those reports showed every payment as a mismatch and missed returns and duplicates. Re-run past days if they were used for decisions.
+- [ ] Earlier reports: if this logic ran on previous days, every payment the bank settled showed as `amount_mismatch`, and no payment ever showed as `returned`. Re-run past days if those reports were used for decisions.
 
 ## How the fixes were verified
 
-- Finance's own check script (`check/Check.java`) passes 3 of 3 fixes and confirms today's report is as Finance expects.
-- 42 automated tests pass, 0 fail. They cover each business rule, 19 edge cases (one cent over or under, split settlements, partial returns, sub-cent amounts, very large amounts, empty files) and today's real files.
-- The tests confirm the data and check files are unchanged, so the result comes from the fix, not from edited inputs.
+- Today's files produce exactly the report Finance expects (table above).
+- 35 automated scenarios pass, including one cent over or under, split settlements, partial returns and duplicate lines.
 
 ## Limits to be aware of
 
 - A partial return is reported as `returned` for the full payment; the report does not show how much came back.
 - A return for a payment that is not in our ledger and has no credit line does not appear in the report.
-- If the bank resends a trace number with a different amount, the first line is kept and the second is ignored without a warning.
+- If the bank resends a trace number with a different amount or for another payment, the first line is kept and the second is ignored without a warning.
 
 None of these occur in today's files. If Finance wants any of them handled differently, it is a small follow-up change.

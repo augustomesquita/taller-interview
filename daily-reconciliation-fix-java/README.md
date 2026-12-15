@@ -1,39 +1,90 @@
-# Fix the daily reconciliation
+# Daily reconciliation fix
 
-Every morning, `Reconcile.java` checks our own record of payments (the ledger, `data/ledger.csv`, amounts in
-dollars) against the file the bank sends of the money that actually moved (`data/bank_settlement.csv`,
-amounts in cents). Payments go over ACH, the US bank-to-bank system. Each bank line has a trace number
-(`trace_id`) that identifies it. A `RETURN` line means the money came back, for example because the
-customer's account had no funds.
+The three problems Finance reported in today's reconciliation are fixed in `Reconcile.java`: amounts are compared
+to the cent, returned payments show as `returned`, and a bank line sent twice is counted once.
 
-Run it from this folder:
+| File | What it is |
+|------|------------|
+| [`Reconcile.java`](Reconcile.java) | The fixed reconciliation |
+| [`check/Check.java`](check/Check.java) | The interview check for the 3 fixes, plus 35 detailed tests |
+| [`FINANCE_REPORT.md`](FINANCE_REPORT.md) | Report for the Finance team: what was wrong, today's results, what to act on |
+| [`data/`](data) | Today's ledger and bank files, unchanged |
+
+Run from this folder (Java 17 or newer, nothing to install):
 
 ```
 java Reconcile.java
-```
-
-Java 17 or newer (a JDK), nothing else to install: no Maven or Gradle. You may use your usual AI tool; we will
-watch how you use it. Please think out loud.
-
-## Your task: 8 minutes
-
-The finance team reports **3 problems** with today's report. Fix each one in `Reconcile.java`.
-They are independent: you can fix them in any order.
-
-1. **Every payment shows `amount_mismatch`**, even ones that clearly match (P-1001 is 125.50 dollars
-   in the ledger and 12550 cents at the bank). Amounts must match to the cent: 19.99 dollars is 1999 cents.
-2. **P-1004 was returned** by the customer's bank (there is a `RETURN` line for it), but the report
-   does not say `returned`. A payment with a `RETURN` line must show `returned`.
-3. **The bank sometimes sends the same line twice** (same `trace_id`, see P-1007). The same trace number is
-   the same money and must be counted once, in `settledCents()`. Two different trace numbers for one payment
-   are two real parts and both count.
-
-If one problem takes you more than 3 minutes, move on to the next.
-
-At 8 minutes we stop. Then run, from this folder:
-
-```
 java check/Check.java
 ```
 
-It shows which fixes work. Do not edit the `check` or `data` folders.
+## Flow before and after the fixes
+
+Two flowcharts of `Reconcile.java`. The first is the original code (commit `21376f1`), the second the fixed code
+on branch `fix/daily-reconciliation`. Red nodes = bugs, green nodes = fixes.
+
+### 1. Original behavior
+
+```mermaid
+%%{init: {"flowchart": {"curve": "linear"}}}%%
+flowchart TD
+    S["main: load ledger.csv + bank_settlement.csv"] --> SC0["settledCents(bank)"]
+    SC0 --> SC1{"next bank row?"}
+    SC1 -- "yes" --> SC2{"type == CREDIT?"}
+    SC2 -- "no (RETURN)" --> SC1
+    SC2 -- "yes" --> SC3["BUG 3: settled[pid] += amount_cents<br/>no trace_id check: duplicated T-5007 counted twice"]
+    SC3 --> SC1
+    SC1 -- "no" --> B2["BUG 2: RETURN rows never read again<br/>P-1004 cannot become returned"]
+    B2 --> L1{"next ledger row?"}
+    L1 -- "yes" --> L2{"pid in settled?"}
+    L2 -- "no" --> R1["missing_at_bank"]
+    L2 -- "yes" --> L3{"BUG 1: Double.parseDouble(amount) == settled cents?<br/>dollars vs cents: 125.5 vs 12550"}
+    L3 -- "yes (never)" --> R2["matched"]
+    L3 -- "no" --> R3["amount_mismatch"]
+    R1 --> L1
+    R2 --> L1
+    R3 --> L1
+    L1 -- "no" --> N1["every settled pid not in results: not_in_ledger"]
+    N1 --> P["print results sorted by pid (TreeMap)"]
+
+    classDef bug fill:#fde2e2,stroke:#c0392b,color:#7b1d1d
+    class SC3,B2,L3 bug
+```
+
+### 2. New behavior (3 fixes)
+
+```mermaid
+%%{init: {"flowchart": {"curve": "linear"}}}%%
+flowchart TD
+    S["main: load ledger.csv + bank_settlement.csv"] --> SC0["settledCents(bank)"]
+    SC0 --> SC1{"next bank row?"}
+    SC1 -- "yes" --> SC2{"FIX 3: type == CREDIT &amp;&amp; seenTraces.add(trace_id)?"}
+    SC2 -- "no (RETURN or repeated trace)" --> SC1
+    SC2 -- "yes" --> SC3["settled[pid] += amount_cents"]
+    SC3 --> SC1
+    SC1 -- "no" --> RS["FIX 2: returned = set of pid with a RETURN row"]
+    RS --> L1{"next ledger row?"}
+    L1 -- "yes" --> L0{"FIX 2: pid in returned?"}
+    L0 -- "yes" --> R0["returned"]
+    L0 -- "no" --> L2{"pid in settled?"}
+    L2 -- "no" --> R1["missing_at_bank"]
+    L2 -- "yes" --> L3{"FIX 1: BigDecimal(amount).movePointRight(2)<br/>.longValueExact() == settled cents?"}
+    L3 -- "yes" --> R2["matched"]
+    L3 -- "no" --> R3["amount_mismatch"]
+    R0 --> L1
+    R1 --> L1
+    R2 --> L1
+    R3 --> L1
+    L1 -- "no" --> N1["every settled pid not in results: not_in_ledger"]
+    N1 --> P["print results sorted by pid (TreeMap)"]
+
+    classDef fix fill:#e3f6e8,stroke:#1e8449,color:#145a32
+    class SC2,RS,L0,L3 fix
+```
+
+## What changed
+
+| Fix | Code | Why | Example |
+|-----|------|-----|---------|
+| 1. Exact amount match | `new BigDecimal(amount).movePointRight(2).longValueExact()` | Ledger is in dollars, the bank in cents. BigDecimal avoids double rounding (19.99 to 1999 exactly), and `longValueExact` fails loudly on fractional cents. | P-1001: 125.50 to 12550, now `matched` |
+| 2. Returns | `returned` set from RETURN rows, checked first | A RETURN means the money came back, so it wins over any amount comparison. | P-1004: now `returned` |
+| 3. Duplicate traces | `seenTraces.add(trace_id)` guard in `settledCents` | The same trace_id is the same money; different trace_ids for one payment still add up. | P-1007: 250000 cents once, now `matched` |
