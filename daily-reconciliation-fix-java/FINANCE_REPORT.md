@@ -6,7 +6,7 @@ Date: 2026-12-15
 
 All three problems Finance reported in today's reconciliation report are fixed, and the report now matches what Finance expects. Before the fix, 8 of 10 payments showed `amount_mismatch`; after it, 7 are `matched`, P-1004 is `returned`, and the 2 genuine exceptions (P-1009, P-1010) remain flagged for follow-up.
 
-The fixes are in [pull request #1](https://github.com/augustomesquita/taller-interview/pull/1) and touch only the reconciliation logic. The input files and Finance's check script were not changed.
+The fixes are in [pull request #1](https://github.com/augustomesquita/taller-interview/pull/1) and touch only the reconciliation logic. The input files were not changed.
 
 ## Background
 
@@ -54,9 +54,9 @@ For Finance to act on:
 
 ## How the fixes were verified
 
-- Finance's own check script (`check/Check.java`, shipped with the challenge) passed 3 of 3 fixes and confirmed today's report is as Finance expects.
-- Its file fingerprint confirmed the data and check files were unchanged, so the result comes from the fix, not from edited inputs.
-- 35 automated tests in `Checks.java` pass, 0 fail. They cover each business rule, 19 edge cases (one cent over or under, split settlements, partial returns, sub-cent amounts, very large amounts, empty files) and today's real files.
+- Finance's own check script (`check/Check.java`) passes 3 of 3 fixes and confirms today's report is as Finance expects.
+- Before the detailed tests below were added to that script, its file fingerprint confirmed the data and check files were unchanged, so the result comes from the fix, not from edited inputs.
+- The same script now also runs 35 detailed tests: 35 pass, 0 fail. They cover each business rule, 19 edge cases (one cent over or under, split settlements, partial returns, sub-cent amounts, very large amounts, empty files) and today's real files.
 
 ## Limits to be aware of
 
