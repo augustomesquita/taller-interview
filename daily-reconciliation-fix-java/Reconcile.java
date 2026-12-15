@@ -4,8 +4,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -21,8 +23,9 @@ public class Reconcile {
     /** Cents the bank settled for each payment: {payment_id: cents}. Adds up the CREDIT lines. */
     static Map<String, Long> settledCents(List<Map<String, String>> bank) {
         Map<String, Long> settled = new HashMap<>();
+        Set<String> seenTraces = new HashSet<>();
         for (Map<String, String> row : bank) {
-            if (row.get("type").equals("CREDIT")) {
+            if (row.get("type").equals("CREDIT") && seenTraces.add(row.get("trace_id"))) {
                 String pid = row.get("payment_id");
                 settled.merge(pid, Long.parseLong(row.get("amount_cents")), Long::sum);
             }
