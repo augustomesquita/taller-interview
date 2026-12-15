@@ -1,10 +1,28 @@
-# Reconcile.java — flow before and after the fixes
+# Daily reconciliation fix
+
+The three problems Finance reported in today's reconciliation are fixed in `Reconcile.java`: amounts are compared
+to the cent, returned payments show as `returned`, and a bank line sent twice is counted once.
+
+| File | What it is |
+|------|------------|
+| [`Reconcile.java`](Reconcile.java) | The fixed reconciliation |
+| [`check/Check.java`](check/Check.java) | The interview check for the 3 fixes, plus 35 detailed tests |
+| [`FINANCE_REPORT.md`](FINANCE_REPORT.md) | Report for the Finance team: what was wrong, today's results, what to act on |
+| [`data/`](data) | Today's ledger and bank files, unchanged |
+
+Run from this folder (Java 17 or newer, nothing to install):
+
+```
+java Reconcile.java
+java check/Check.java
+```
+
+## Flow before and after the fixes
 
 Two flowcharts of `Reconcile.java`. The first is the original code (commit `21376f1`), the second the fixed code
-on branch `fix/daily-reconciliation`. They map to the 3 problems Finance reported: amounts, returns and duplicate traces.
-Red nodes = bugs, green nodes = fixes.
+on branch `fix/daily-reconciliation`. Red nodes = bugs, green nodes = fixes.
 
-## 1. Original behavior
+### 1. Original behavior
 
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
@@ -32,7 +50,7 @@ flowchart TD
     class SC3,B2,L3 bug
 ```
 
-## 2. New behavior (3 fixes)
+### 2. New behavior (3 fixes)
 
 ```mermaid
 %%{init: {"flowchart": {"curve": "linear"}}}%%
