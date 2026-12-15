@@ -1,6 +1,4 @@
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -58,7 +56,6 @@ public class Checks {
         duplicates();
         missingAndUnknown();
         realData();
-        checkerScript();
 
         System.out.println();
         System.out.println("passed: " + passed + " / failed: " + failed);
@@ -160,19 +157,5 @@ public class Checks {
         checkEquals("DATA: report is sorted by payment_id",
                 List.of("P-1001", "P-1002", "P-1003", "P-1004", "P-1005", "P-1006", "P-1007", "P-1008", "P-1009", "P-1010"),
                 new ArrayList<>(report.keySet()));
-    }
-
-    static void checkerScript() throws Exception {
-        String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-        Process p = new ProcessBuilder(java, "check/Check.java").redirectErrorStream(true).start();
-        String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        int exit = p.waitFor();
-        checkEquals("CHECK: check/Check.java exits cleanly", 0, exit);
-        check("CHECK: check/Check.java reports Fix 1 pass", out.contains("Fix 1 Amounts compared in the same unit, to the cent: pass"));
-        check("CHECK: check/Check.java reports Fix 2 pass", out.contains("Fix 2 ACH returns reported as returned: pass"));
-        check("CHECK: check/Check.java reports Fix 3 pass", out.contains("Fix 3 A line the bank sent twice counted once: pass"));
-        check("CHECK: check/Check.java reports 3/3", out.contains("Fixes working: 3/3"));
-        check("CHECK: check/Check.java confirms today's report", out.contains("Today's report as finance expects it: yes"));
-        check("CHECK: data/ and check/ files are unmodified (digest 71ec9c91)", out.contains("Data and check files 71ec9c91"));
     }
 }

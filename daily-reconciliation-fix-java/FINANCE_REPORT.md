@@ -54,9 +54,9 @@ For Finance to act on:
 
 ## How the fixes were verified
 
-- Finance's own check script (`check/Check.java`) passes 3 of 3 fixes and confirms today's report is as Finance expects.
-- 42 automated tests pass, 0 fail. They cover each business rule, 19 edge cases (one cent over or under, split settlements, partial returns, sub-cent amounts, very large amounts, empty files) and today's real files.
-- The tests confirm the data and check files are unchanged, so the result comes from the fix, not from edited inputs.
+- Finance's own check script (`check/Check.java`, shipped with the challenge) passed 3 of 3 fixes and confirmed today's report is as Finance expects.
+- Its file fingerprint confirmed the data and check files were unchanged, so the result comes from the fix, not from edited inputs.
+- 35 automated tests in `Checks.java` pass, 0 fail. They cover each business rule, 19 edge cases (one cent over or under, split settlements, partial returns, sub-cent amounts, very large amounts, empty files) and today's real files.
 
 ## Limits to be aware of
 

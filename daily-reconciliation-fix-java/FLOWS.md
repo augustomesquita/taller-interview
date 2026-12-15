@@ -1,7 +1,7 @@
 # Reconcile.java — flow before and after the fixes
 
 Two flowcharts of `Reconcile.java`. The first is the original code (commit `21376f1`), the second the fixed code
-on branch `fix/daily-reconciliation`. They map to problems 1–3 in [README.md](README.md).
+on branch `fix/daily-reconciliation`. They map to the 3 problems Finance reported: amounts, returns and duplicate traces.
 Red nodes = bugs, green nodes = fixes.
 
 ## 1. Original behavior
